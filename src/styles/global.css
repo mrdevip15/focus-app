@@ -11,8 +11,8 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body {
-    background-color: transparent;
+  html, body {
+    background-color: transparent !important;
     color: var(--text-primary);
     font-family: var(--font-sans);
     min-height: 100dvh;

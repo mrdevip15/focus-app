@@ -8,6 +8,7 @@ import { SoundSwitcher } from './components/Soundscape/SoundSwitcher';
 import { SpotifyPlayer } from './components/SpotifyPlayer';
 import { useTimer } from './hooks/useTimer';
 import { useSound } from './hooks/useSound';
+import { getCurrentWindow, LogicalSize, PhysicalPosition, currentMonitor } from '@tauri-apps/api/window';
 import './styles/global.css';
 
 function App() {
@@ -30,20 +31,43 @@ function App() {
 
   // Coordinate window resize with content transition
   useEffect(() => {
-    if (window.api?.togglePip) {
-      window.api.togglePip(isRunning);
+    const win = getCurrentWindow();
+    if (isRunning) {
+      win.setMinSize(new LogicalSize(100, 40));
+      win.setAlwaysOnTop(true);
+      win.setSize(new LogicalSize(100, 40));
+      win.setResizable(false);
+      
+      currentMonitor().then(monitor => {
+        if (monitor) {
+          win.scaleFactor().then(scaleFactor => {
+            const widthPx = 100 * scaleFactor;
+            const padPx = 40 * scaleFactor;
+            const x = monitor.position.x + monitor.size.width - widthPx - padPx;
+            const y = monitor.position.y + padPx;
+            win.setPosition(new PhysicalPosition(x, y));
+          });
+        }
+      });
+    } else {
+      win.setMinSize(new LogicalSize(310, 400));
+      win.setAlwaysOnTop(false);
+      win.setSize(new LogicalSize(900, 670));
+      win.center();
+      win.setResizable(true);
     }
   }, [isRunning]);
 
-  const handleMinimize = () => window.api?.minimize?.();
-  const handleMaximize = () => window.api?.maximize?.();
-  const handleClose = () => window.api?.close?.();
+  const handleMinimize = () => getCurrentWindow().minimize();
+  const handleMaximize = () => getCurrentWindow().toggleMaximize();
+  const handleClose = () => getCurrentWindow().close();
 
   return (
     <AnimatePresence mode="wait">
       {isRunning ? (
         <motion.div 
           key="pill-mode"
+          data-tauri-drag-region
           initial={{ opacity: 0, scale: 0.9, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.9, y: 10 }}
@@ -67,8 +91,8 @@ function App() {
             </div>
             
             {/* Play/Pause Overlay on Hover */}
-            <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20 pointer-events-none">
-              <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-white/40">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center z-20 pointer-events-none">
+              <span className="text-[11px] uppercase font-bold tracking-[0.2em] text-white drop-shadow-md">
                 Pause
               </span>
             </div>
@@ -84,7 +108,7 @@ function App() {
           className="bg-zinc-950 text-white min-h-[100dvh] transition-colors duration-700 overflow-x-hidden relative"
         >
           {/* Custom Title Bar with Window Controls */}
-          <div className="h-[max(40px,4vw)] w-full draggable fixed top-0 left-0 z-[100] flex items-center justify-between px-[2vw]">
+          <div data-tauri-drag-region className="h-[max(40px,4vw)] w-full draggable fixed top-0 left-0 z-[100] flex items-center justify-between px-[2vw]">
             <div className="flex items-center gap-[0.5vw] nodrag">
               <button 
                 onClick={handleClose}
@@ -136,7 +160,7 @@ function App() {
                   
                   <div className="flex flex-col items-center justify-center w-full">
                     <TimerDisplay timeLeft={timeLeft} isRunning={false} />
-                    <div className="nodrag w-full">
+                    <div className="nodrag w-full z-10 relative">
                       <TimerControls isRunning={isRunning} toggle={toggle} reset={reset} />
                     </div>
                   </div>

@@ -59,9 +59,7 @@ export function SpotifyPlayer({ shouldStop }: { shouldStop?: boolean }) {
       }
     }
 
-    if (window.api?.onSpotifyTokens) {
-      window.api.onSpotifyTokens((newTokens) => updateTokens(newTokens));
-    }
+    // No need for global listener since Tauri invoke will resolve the tokens directly
   }, [updateTokens]);
 
   const spotifyFetch = useCallback(async (endpoint: string, options: RequestInit = {}, retryCount = 0): Promise<any> => {
@@ -97,7 +95,8 @@ export function SpotifyPlayer({ shouldStop }: { shouldStop?: boolean }) {
       // Handle Token Expiration (401)
       if (res.status === 401 && currentTokens.refresh_token && retryCount === 0) {
         try {
-          const newTokens = await window.api.refreshSpotifyToken(currentTokens.refresh_token);
+          const { invoke } = await import('@tauri-apps/api/core');
+          const newTokens: any = await invoke('refresh_spotify_token', { refreshToken: currentTokens.refresh_token });
           const updatedTokens = { ...currentTokens, ...newTokens };
           updateTokens(updatedTokens);
           
@@ -155,10 +154,9 @@ export function SpotifyPlayer({ shouldStop }: { shouldStop?: boolean }) {
 
   const handleLogin = async () => {
     try {
-      if (window.api?.loginSpotify) {
-        const newTokens = await window.api.loginSpotify();
-        updateTokens(newTokens);
-      }
+      const { invoke } = await import('@tauri-apps/api/core');
+      const newTokens = await invoke('login_spotify');
+      updateTokens(newTokens);
     } catch (err) { console.error(err); }
   };
 
