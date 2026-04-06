@@ -210,13 +210,6 @@ function App() {
                 </aside>
               </div>
 
-              <footer className="mt-[8vw] pt-[3vw] border-t border-white/5 flex flex-col md:flex-row items-center justify-between text-[max(8px,0.8vw)] uppercase tracking-[0.4em] text-zinc-600 gap-[2vw] nodrag pb-[4vw] font-bold">
-                <span>Focus.io &copy; 2026</span>
-                <div className="flex gap-[3vw]">
-                  <a href="#" className="hover:text-emerald-500 transition-colors duration-300">Guide</a>
-                  <a href="#" className="hover:text-emerald-500 transition-colors duration-300">Privacy</a>
-                </div>
-              </footer>
             </main>
           </motion.div>
         ) : (
